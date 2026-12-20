@@ -1,0 +1,785 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1.0in]{geometry}
+\usepackage[OT2,T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\DeclareSymbolFont{cyrletters}{OT2}{wncyr}{m}{n}
+\DeclareMathSymbol{\Sha}{\mathalpha}{cyrletters}{"58}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\Reg}{\operatorname{Reg}}
+\newcommand{\Sel}{\operatorname{Sel}}
+\newcommand{\rad}{\operatorname{rad}}
+\newcommand{\AGM}{\operatorname{AGM}}
+\newcommand{\sech}{\operatorname{sech}}
+
+\title[Explicit Mordell--Weil Rank and Goldfeld--Szpiro Bounds]{Explicit Brumer--Mestre--Bober Mordell--Weil Rank Bounds,\\ High-Rank Conductor Lower Bounds, and Explicit\\ Goldfeld--Szpiro Bounds in Ranks $0$ and $1$}
+
+\author{Minh Khoa Pham}
+\address{Independent researcher}
+\date{December 2026}
+
+\begin{document}
+
+\begin{abstract}
+We establish a unified suite of completely explicit, high-precision analytic and arithmetic bounds for elliptic curves $E/\Q$, keeping every conditional dependency on recent OpenAI preprints strictly separated by theorem.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2em]
+  \item \textup{(Explicit Mordell--Weil rank and conductor bounds.)} Conditional on the Riemann hypothesis for $L(E,s)$~\cite[Theorem~1.1]{RH26} and the Birch and Swinnerton-Dyer rank equality~\cite[Theorem~1.1]{BSD26}, we prove that every elliptic curve $E/\Q$ of conductor $N_E$ satisfies
+  \[
+    \rank E(\Q) < \frac{\log N_E}{T} + \frac{16.25984\,e^{T/2}}{T^2} + 1 + \frac{1.013}{T}
+  \]
+  for every $T > 0$, yielding the asymptotically optimal Brumer--Mestre bound $\rank E(\Q) \le (\frac{1}{2}+o(1))\frac{\log N_E}{\log\log N_E}$ with fully explicit finite-$N_E$ constants (for instance $\rank E(\Q) \le 14$ for $N_E \le 10^{12}$ and $\rank E(\Q) \le 55$ at Elkies's conductor $3.5\times 10^{141}$). Using positive-definite $8$-term cosine-polynomial convolution kernels $F = (g * \tilde{g})/F(0)$, we certify explicit conductor lower bounds $N_E \ge N_{\min}(r)$ for every rank $r = 0, 1, \dots, 28$ to $55$ digits, recovering the sharp minima $N_{\min}(0) = 11$ and $N_{\min}(1) = 37$ and certifying $N_{\min}(28) \ge 6.971 \times 10^{68}$.
+  \item \textup{(Explicit Chandee--Soundararajan bounds on $L(E,1)$ and $L'(E,1)$.)} Conditional only on~\cite[Theorem~1.1]{RH26}, we pass to the $\sigma \to +\infty$ limit of an elementary positivity minorant to obtain explicit upper bounds on both $\log L(E,1)$ (analytic rank $0$) and $\log L'(E,1)$ (analytic rank $1$) with the sharp leading constant $\frac{\log 2}{2} = 0.3465735902\dots$ in $\frac{\log N_E}{\log\log N_E}$, a negative Gamma constant $C_\Gamma(\Delta) < 0$ for all $\Delta \ge 1$, and an exact rank-$1$ offset $\log(\Delta/2) + C_0$ with $C_0 = 0.2095053618\dots$.
+  \item \textup{(Sharp algebraic period bound and explicit Goldfeld--Szpiro bounds in ranks $0$ and $1$.)} Via a six-line pure-algebraic AGM argument, we prove unconditionally that the full real period $\Omega_E = \int_{E(\R)}|\omega_E|$ satisfies $\Omega_E > 2\pi H_E^{-1/12}$ when $\Delta_E < 0$ and $\Omega_E > 4\pi H_E^{-1/12}$ when $\Delta_E > 0$, where $H_E = \max(|c_4|^3, c_6^2)$. Combining this with~\cite{RH26,Sha26,BSD26,LowBSD} yields \emph{completely $abc$-free, tower-free} explicit upper bounds on $\#\Sha(E/\Q)$ in rank $0$, on $\#\Sha(E/\Q)\cdot \Reg_E$ and $\Reg_E$ in rank $1$, and---via Petsche's explicit height lower bound~\cite[Theorem~2]{Pet06}---on $\#\Sha(E/\Q)$ alone in rank $1$. Adding~\cite{OAI-abc} in a separate final tier yields the Goldfeld--Szpiro conjecture $\#\Sha(E/\Q) \ll_\varepsilon N_E^{1/2+\varepsilon}$ and $\Reg_E \ll_\varepsilon N_E^{1/2+\varepsilon}$ for every elliptic curve $E/\Q$ of rank $0$ or $1$.
+\end{enumerate}
+All numerical constants and all $29$ conductor certificates are independently verified to $55$ decimal digits in pure standard-library Python, and $41$ core algebraic, positivity, period, valuation, and assembly theorems are formalized in Lean~4 without \texttt{sorry}.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Let $E/\Q$ be an elliptic curve of conductor $N_E$, global minimal discriminant $\Delta_E$, Tate invariants $c_4, c_6 \in \Z$, and Mordell--Weil rank $r = \rank E(\Q)$. By the modularity theorem of Wiles~\cite{Wil95} and Breuil--Conrad--Diamond--Taylor~\cite{BCDT01}, the completed Hasse--Weil $L$-function
+\[
+  \Lambda(E, s) \coloneqq \left(\frac{\sqrt{N_E}}{2\pi}\right)^s \Gamma(s)\, L(E, s)
+\]
+extends to an entire function of order $1$ satisfying the functional equation $\Lambda(E, s) = w_E \Lambda(E, 2 - s)$ with root number $w_E \in \{\pm 1\}$.
+
+Three classical quantitative problems govern the interaction between the analytic invariants of $L(E, s)$ and the arithmetic invariants of $E(\Q)$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+  \item \emph{Bounding $\rank E(\Q)$ from above in terms of $N_E$, and bounding $N_E$ from below in terms of $\rank E(\Q)$.} Assuming GRH for $L(E, s)$ and the BSD rank conjecture, Mestre~\cite{Mes86} used the Weil explicit formula to obtain $N_E \ge 10.32$ (forcing $N_E \ge 11$), Brumer~\cite{Bru92} proved $\rank E(\Q) \le (\frac{1}{2} + o(1))\frac{\log N_E}{\log\log N_E}$, and Bober~\cite{Bob13} optimized test functions to certify sharp conductor lower bounds for high analytic ranks.
+  \item \emph{Bounding the central special values $L(E, 1)$ (in rank $0$) and $L'(E, 1)$ (in rank $1$) from above.} Adapting the Beurling--Selberg / Carneiro--Vaaler minorant framework of Chandee and Soundararajan~\cite{CS11} to $L(E, s)$ yields sharp GRH upper bounds of order $\exp\bigl((\frac{\log 2}{2}+o(1))\frac{\log N_E}{\log\log N_E}\bigr)$.
+  \item \emph{Bounding the Tate--Shafarevich group $\#\Sha(E/\Q)$ and regulator $\Reg_E$.} Goldfeld and Szpiro~\cite{GS95} conjectured that $\#\Sha(E/\Q) \ll_\varepsilon N_E^{1/2+\varepsilon}$, showing that in rank $0$ this follows from GRH, exact BSD, and Szpiro's conjecture~\cite{Szp90}.
+\end{enumerate}
+
+A remarkable feature of the recent OpenAI preprints~\cite{LowBSD,OAI-abc,RH26,Sha26,BSD26} is that they separate the analytic inputs cleanly from the $abc$ conjecture. Specifically:
+\begin{itemize}[leftmargin=1.5em]
+  \item \cite[Theorem~1.1]{RH26} states that every zero of $\Lambda(E, s)$ lies on $\Re s = 1$.
+  \item \cite[Theorem~1.1]{BSD26} states that $\rank E(\Q) = \ord_{s=1} L(E, s)$ for every $E/\Q$.
+  \item \cite[Theorem~1.1 and Corollary~1.8]{Sha26} state that $\Sha(E/\Q)$ is finite and $\operatorname{corank}_{\Z_q}\Sel_{q^\infty}(E/\Q) = \rank E(\Q)$ for every prime $q$.
+  \item \cite[Theorem~1.1]{LowBSD} establishes the full exact Birch and Swinnerton-Dyer leading-coefficient formula~\cite{BSD65} whenever $\operatorname{corank}_{\Z_q}\Sel_{q^\infty}(E/\Q) \in \{0,1\}$ for some prime $q$, with no auxiliary hypotheses on reduction, torsion, or Galois image.
+\end{itemize}
+Crucially, while Gross--Zagier~\cite{GZ86} and Kolyvagin~\cite{Kol90} already knew $\rank E(\Q) = \ord_{s=1} L(E,s)$ when $\ord_{s=1} L(E,s) \le 1$, \cite[Section~1.1]{LowBSD} explicitly noted that its low-Selmer-corank hypothesis was not replaced there by a hypothesis on $\rank E(\Q)$ alone. Combining~\cite[Corollary~1.8]{Sha26} with~\cite[Theorem~1.1]{LowBSD} closes this gap directly: \emph{every elliptic curve $E/\Q$ of algebraic rank $r \in \{0,1\}$ satisfies the exact BSD formula}
+\begin{equation}\label{eq:exact-bsd}
+  \frac{L^{(r)}(E, 1)}{r!}
+  = \frac{\Omega_E \, \Reg_E \, \#\Sha(E/\Q) \prod_{\ell} c_\ell(E)}{\#E(\Q)_{\mathrm{tors}}^2},
+\end{equation}
+where $\Omega_E = \int_{E(\R)} |\omega_E| = c_\infty \omega_1$ includes both real connected components when $\Delta_E > 0$, $c_\ell(E)$ are the Tamagawa numbers, and $\Reg_E$ is the regulator with respect to the naive-doubled canonical height $H(P) = \lim_{n\to\infty} 4^{-n} h_x([2^n]P) = 2\widehat{h}_{\mathrm{Silv}}(P)$ (so $\Reg_E = 1$ in rank $0$ and $\Reg_E = H(P_0) = 2\widehat{h}_{\mathrm{Silv}}(P_0)$ for a generator $P_0$ of $E(\Q)/E(\Q)_{\mathrm{tors}}$ in rank $1$).
+
+Our goal in this paper is to turn these inputs into \emph{fully explicit, numerically certified, and formally verified} theorems across all three problems, while keeping every conditional hypothesis completely transparent. In particular, all of our explicit rank bounds, conductor lower bounds, $L$-value bounds, real-period bounds, and Tier~1--2 bounds on $\#\Sha(E/\Q)$ and $\Reg_E$ are \emph{100\% free of the $abc$ conjecture} and free of tower-exponential constants.
+
+\subsection{Statement of main results}\label{subsec:main-results}
+
+\begin{theorem}[Explicit universal Brumer--Mestre rank bound]\label{thm:fejer-rank}
+Assume~\cite[Theorem~1.1]{RH26} and~\cite[Theorem~1.1]{BSD26}. For every elliptic curve $E/\Q$ of conductor $N_E$ and every real parameter $T > 0$,
+\begin{equation}\label{eq:universal-fejer}
+  \rank E(\Q) < \frac{\log N_E}{T} + \frac{16.25984\,e^{T/2}}{T^2} + 1 + \frac{1.013}{T}.
+\end{equation}
+In particular:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item For every $E/\Q$ with $N_E \ge 10^{11}$, setting $T = 2\log\log N_E - 2\log(8 \cdot 1.01624) > 2.27$ yields
+  \[
+    \rank E(\Q) \le \left(\frac{1}{2} + \frac{1 + \log(8.12992)}{2\log\log N_E} + O\!\left(\frac{1}{(\log\log N_E)^2}\right)\right)\frac{\log N_E}{\log\log N_E},
+  \]
+  while every $E/\Q$ with $11 \le N_E < 10^{11}$ satisfies $\rank E(\Q) \le 14$ (taking $T = 5.2$).
+  \item Optimizing $T$ directly in~\eqref{eq:universal-fejer} yields the explicit bounds $\rank E(\Q) \le 11$ for $N_E \le 10^6$, $\rank E(\Q) \le 14$ for $N_E \le 10^{12}$, $\rank E(\Q) \le 28$ for $N_E \le 10^{50}$, $\rank E(\Q) \le 55$ at Elkies's rank-$\ge 28$ conductor $N_E \approx 3.5 \times 10^{141}$~\cite{Elk06}, and $\rank E(\Q) \le 238$ for $N_E \le 10^{1000}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Certified high-rank conductor lower bounds $N_{\min}(r)$]\label{thm:conductor-table}
+Assume~\cite[Theorem~1.1]{RH26} and~\cite[Theorem~1.1]{BSD26}. For each integer $r \in \{0, 1, \dots, 28\}$, every elliptic curve $E/\Q$ with $\rank E(\Q) \ge r$ satisfies $N_E \ge N_{\min}(r)$, where the certified lower bounds $N_{\min}(r)$ are given in Table~\ref{tab:conductors} via explicit rational $8$-term cosine-polynomial convolution kernels stored in \texttt{cutoffs\_paper9.json}. In particular:
+\begin{itemize}[leftmargin=1.5em]
+  \item $N_{\min}(0) = 11$ (exact, attained by \texttt{11a1}),
+  \item $N_{\min}(1) = 37$ (exact, attained by \texttt{37a1}),
+  \item $N_{\min}(2) \ge 223$, $N_{\min}(3) \ge 3{,}028$, $N_{\min}(4) \ge 72{,}053$, $N_{\min}(5) \ge 2{,}795{,}706$,
+  \item $N_{\min}(10) \ge 3.719 \times 10^{16}$, $N_{\min}(20) \ge 2.862 \times 10^{43}$, and $N_{\min}(28) \ge 6.971 \times 10^{68}$.
+\end{itemize}
+\end{theorem}
+
+\begin{theorem}[Explicit Chandee--Soundararajan upper bounds on $L(E,1)$ and $L'(E,1)$]\label{thm:pillar-B}
+Assume only~\cite[Theorem~1.1]{RH26}. Let $E/\Q$ be an elliptic curve of conductor $N_E$ and analytic rank $r = \ord_{s=1} L(E,s) \in \{0, 1\}$. Put $c_\theta \coloneqq 1.01624$, $B \coloneqq 0.2614972129$, $\mathcal{K}_3 \coloneqq 1.0437343624$, and
+\[
+  C_0 \coloneqq \int_0^1 \frac{\tanh^2 w}{w}\,dw - \int_1^\infty \frac{\sech^2 w}{w}\,dw = 0.2095053618\dots
+\]
+For every real $\Delta \ge 2$, define the exact-integral bound
+\begin{equation}\label{eq:B-exact}
+  B_r^{\mathrm{ex}}(N_E, \Delta) \coloneqq \frac{\log 2}{\Delta}\log N_E + C_\Gamma(\Delta) + r\!\left(\log\frac{\Delta}{2} + C_0\right) + 4 c_\theta J(\Delta) + \log\frac{\Delta}{2} + B + \frac{4}{\Delta^2} + \mathcal{K}_3,
+\end{equation}
+where $C_\Gamma(\Delta) < 0$ and $J(\Delta) = \sqrt{2}\,G_{\infty,\Delta}(\log 2) + \int_{\log 2}^\Delta e^{x/2} G_{\infty,\Delta}(x)\,dx$ are defined in Section~\ref{sec:pillar-B}, and define the purely elementary closed-form upper bound
+\begin{equation}\label{eq:B-elem}
+  B_r^{\mathrm{el}}(N_E, \Delta) \coloneqq \frac{\log 2}{\Delta}\log N_E + \frac{22.541}{\Delta^2}\,e^{\Delta/2} + 5.865\,e^{\Delta/4} + (1 + r)\log\frac{\Delta}{2} + \frac{4}{\Delta^2} - 2.841 + r C_0.
+\end{equation}
+Then
+\[
+  \log\!\left(\frac{L^{(r)}(E, 1)}{r!}\right) \le B_r^{\mathrm{ex}}(N_E, \Delta) < B_r^{\mathrm{el}}(N_E, \Delta) \qquad (\forall\, \Delta \ge 2).
+\]
+As $N_E \to \infty$, choosing $\Delta = 2\log\log N_E - 2\log(16 c_\theta)$ in~\eqref{eq:B-elem} (or $\Delta = 2\log\log N_E - 2\log(8 c_\theta)$ in~\eqref{eq:B-exact}) yields, for both $r = 0$ and $r = 1$,
+\begin{equation}\label{eq:B-asympt}
+  \log\!\left(\frac{L^{(r)}(E, 1)}{r!}\right) \le \frac{\log 2}{2}\,\frac{\log N_E}{\log\log N_E} + O\!\left(\frac{\log N_E}{(\log\log N_E)^2}\right),
+\end{equation}
+with leading constant $\frac{\log 2}{2} = 0.3465735902\dots$ and no $\log\log\log N_E$ loss in the secondary term. Concrete benchmark values are certified in Table~\ref{tab:pillar-B}.
+\end{theorem}
+
+\begin{theorem}[Unconditional sharp pure-algebraic AGM real-period lower bound]\label{thm:period}
+Let $E/\Q$ be an elliptic curve with global minimal Weierstrass invariants $c_4, c_6 \in \Z$, minimal discriminant $\Delta_E = (c_4^3 - c_6^2)/1728$, and Weierstrass height $H_E \coloneqq \max(|c_4|^3, c_6^2)$. Then the full real period $\Omega_E = \int_{E(\R)} |\omega_E|$ satisfies unconditionally
+\begin{equation}\label{eq:period-lb}
+  \Omega_E >
+  \begin{cases}
+    4\pi\, H_E^{-1/12} & \text{if } \Delta_E > 0,\\
+    2\pi\, H_E^{-1/12} & \text{if } \Delta_E < 0.
+  \end{cases}
+\end{equation}
+Equivalently, setting $\eta_E \coloneqq 64/\pi = 20.3718327157\dots < 20.372$ when $\Delta_E > 0$ and $\eta_E \coloneqq 128/\pi = 40.7436654315\dots < 40.744$ when $\Delta_E < 0$, we have $256/\Omega_E < \eta_E H_E^{1/12}$. Both constants $2\pi$ and $4\pi$ are sharp.
+\end{theorem}
+
+\begin{theorem}[Explicit $abc$-free and Goldfeld--Szpiro bounds in ranks $0$ and $1$]\label{thm:pillar-C}
+Let $E/\Q$ be an elliptic curve of conductor $N_E$, minimal discriminant $\Delta_E$, Weierstrass height $H_E = \max(|c_4|^3, c_6^2)$, Szpiro ratio $\sigma_E \coloneqq \frac{\log |\Delta_E|}{\log N_E} \ge 1$, Tamagawa product $c_{\mathrm{Tam}}(E) \coloneqq \prod_\ell c_\ell(E) \ge 1$, and rank $r = \rank E(\Q) \in \{0, 1\}$. Put $B_r(N_E) \coloneqq \inf_{\Delta \ge 2} B_r^{\mathrm{ex}}(N_E, \Delta)$ (or any upper bound $B_r^{\mathrm{el}}(N_E, \Delta)$ from Theorem~\ref{thm:pillar-B}).
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \textup{(Tier~1: Explicit tower-free, $abc$-free bounds.)} Assume~\cite[Theorem~1.1]{RH26}, \cite[Corollary~1.8]{Sha26}, \cite[Theorem~1.1]{BSD26}, and~\cite[Theorem~1.1]{LowBSD}.
+  \begin{itemize}[leftmargin=1.5em]
+    \item If $r = 0$, then
+    \[
+      \#\Sha(E/\Q) < \frac{\eta_E}{c_{\mathrm{Tam}}(E)}\, H_E^{1/12} \exp\!\big(B_0(N_E)\big).
+    \]
+    \item If $r = 1$, then both the product and the regulator individually satisfy
+    \[
+      \Reg_E \le \#\Sha(E/\Q)\cdot \Reg_E < \frac{\eta_E}{c_{\mathrm{Tam}}(E)}\, H_E^{1/12} \exp\!\big(B_1(N_E)\big).
+    \]
+  \end{itemize}
+  \item \textup{(Tier~2: Explicit $abc$-free standalone $\#\Sha$ bound in rank $1$.)} Under the same $abc$-free hypotheses as~\textup{(a)}, if $r = 1$ then
+  \[
+    \#\Sha(E/\Q) < \frac{5 \times 10^{14}\, \eta_E\, \sigma_E^6 \log^2(104613\,\sigma_E^2)}{c_{\mathrm{Tam}}(E) \log |\Delta_E|}\, H_E^{1/12} \exp\!\big(B_1(N_E)\big).
+  \]
+  \item \textup{(Tier~3: Goldfeld--Szpiro conjecture in ranks $0$ and $1$.)} Assume in addition~\cite{OAI-abc}. Then for every $\varepsilon > 0$ and every elliptic curve $E/\Q$ of rank $r \in \{0, 1\}$,
+  \[
+    \#\Sha(E/\Q) \ll_\varepsilon N_E^{\frac{1}{2} + \varepsilon}
+    \qquad \text{and (when $r = 1$)} \qquad
+    \Reg_E \ll_\varepsilon N_E^{\frac{1}{2} + \varepsilon}.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Dependency separation]
+Theorem~\ref{thm:period} is completely unconditional. Theorem~\ref{thm:pillar-B} depends solely on~\cite[Theorem~1.1]{RH26}. Theorems~\ref{thm:fejer-rank} and~\ref{thm:conductor-table} depend on~\cite[Theorem~1.1]{RH26} and~\cite[Theorem~1.1]{BSD26}. Theorem~\ref{thm:pillar-C}(a)--(b) depend on~\cite{RH26,Sha26,BSD26,LowBSD} and are entirely independent of~\cite{OAI-abc}; only Theorem~\ref{thm:pillar-C}(c) invokes~\cite{OAI-abc}.
+\end{remark}
+
+\subsection{Structure and formal verification}
+Section~\ref{sec:pillar-A} develops the Weil explicit formula and proves Theorems~\ref{thm:fejer-rank} and~\ref{thm:conductor-table}. Section~\ref{sec:pillar-B} constructs the elementary $\sigma \to +\infty$ Chandee--Soundararajan minorant and proves Theorem~\ref{thm:pillar-B}. Section~\ref{sec:pillar-C} gives the six-line pure-algebraic proof of Theorem~\ref{thm:period}, verifies Petsche's normalization~\cite[Theorem~2]{Pet06}, establishes the local additive-prime valuation bounds at $p \ge 5$ and $p \in \{2,3\}$, and proves Theorem~\ref{thm:pillar-C}. Section~\ref{sec:verification} summarizes the $55$-digit pure standard-library Python certification and the $41$-theorem Lean~4 formalization.
+
+
+\section{Pillar A: Weil Explicit Formula, Universal Rank Bound, and Conductor Lower Bounds}\label{sec:pillar-A}
+
+\subsection{The Weil explicit formula for $L(E, s)$}
+Write the Dirichlet series for the logarithmic derivative of $L(E, s)$ in the half-plane $\Re s > 3/2$ as
+\[
+  -\frac{L'}{L}(E, s) = \sum_{p} \sum_{m \ge 1} \frac{c(p^m) \log p}{p^{ms}},
+\]
+where for $p \nmid N_E$ we have $c(p^m) = \alpha_p^m + \beta_p^m$ with $\alpha_p + \beta_p = a_p = p + 1 - \#E(\F_p)$, $\alpha_p\beta_p = p$, and $|\alpha_p| = |\beta_p| = \sqrt{p}$ by Hasse's theorem~\cite{Has36}, while for $p \mid N_E$ we have $c(p^m) = a_p^m$ with $a_p \in \{1, -1, 0\}$ according as $E$ has split multiplicative, nonsplit multiplicative, or additive reduction at $p$. In particular, for all primes $p$ and all $m \ge 1$,
+\begin{equation}\label{eq:hasse-c}
+  |c(p^m)| \le 2 p^{m/2},
+  \qquad\text{and}\qquad
+  c(p^2) \ge -2p.
+\end{equation}
+(Indeed, for $p \nmid N_E$, $c(p^2) = a_p^2 - 2p \ge -2p$, while for $p \mid N_E$, $c(p^2) = a_p^2 \ge 0 > -2p$.)
+
+Let $F : \R \to \R$ be an even continuous function supported on $[-T, T]$, piecewise $C^1$ with $F(0) = 1$, and denote its Fourier transform by
+\[
+  \widehat{F}(t) \coloneqq \int_{-T}^T F(x)\, e^{-ixt}\,dx = 2 \int_0^T F(x) \cos(xt)\,dx.
+\]
+Assuming~\cite[Theorem~1.1]{RH26}, every nontrivial zero of $\Lambda(E, s)$ takes the form $\rho = 1 + i\gamma$ with $\gamma \in \R$, counted with multiplicity. By standard contour integration of $\frac{\Lambda'}{\Lambda}(E, s)$ (cf.~\cite{Mes86,Bru92,Bob13}, and consistent with~\cite[Corollary~1.4]{RH26}), we have the Weil explicit formula
+\begin{equation}\label{eq:weil-ef}
+  \sum_{\gamma} \widehat{F}(\gamma)
+  = \log N_E - 2\log(2\pi) - 2\gamma_{\mathrm{Euler}}
+    + 2 \int_0^\infty \frac{1 - F(x)}{e^x - 1}\,dx
+    - 2 \sum_{p^m < e^T} \frac{c(p^m)\log p}{p^m}\, F(m\log p),
+\end{equation}
+where $\gamma_{\mathrm{Euler}} = 0.5772156649\dots$ is Euler's constant.
+
+If $F = (g * \tilde{g})/\|g\|_2^2$ for an even function $g \in L^2([-T/2, T/2])$ with $\tilde{g}(u) = g(-u) = g(u)$, then $F(0) = 1$ and $\widehat{F}(t) = |\widehat{g}(t)|^2 / \|g\|_2^2 \ge 0$ for every $t \in \R$. Assuming also~\cite[Theorem~1.1]{BSD26}, the central zero $\gamma = 0$ has multiplicity $r = \rank E(\Q)$. Dropping all terms with $\gamma \ne 0$ in~\eqref{eq:weil-ef} yields the fundamental inequality
+\begin{equation}\label{eq:weil-master}
+  r\,\widehat{F}(0)
+  \le \log N_E - 2\log(2\pi) - 2\gamma_{\mathrm{Euler}}
+      + 2 \int_0^\infty \frac{1 - F(x)}{e^x - 1}\,dx
+      - 2 \sum_{p^m < e^T} \frac{c(p^m)\log p}{p^m}\, F(m\log p).
+\end{equation}
+
+\subsection{Proof of Theorem~\ref{thm:fejer-rank} (Fej\'er-kernel universal rank bound)}
+Choose $g_T = T^{-1/2}\mathbf{1}_{[-T/2, T/2]}$ for any $T > 0$, so that $F_T(x) = (g_T * \tilde{g}_T)(x) = \max(1 - |x|/T, 0)$ is the normalized Fej\'er kernel, with
+\[
+  \widehat{F}_T(t) = \frac{4\sin^2(Tt/2)}{T t^2} \ge 0, \qquad \widehat{F}_T(0) = T.
+\]
+We bound the four remaining terms on the right-hand side of~\eqref{eq:weil-master}:
+
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+  \item \emph{Gamma integral.} For all $x \ge 0$, $1 - F_T(x) = \min(x/T, 1) \le x/T$ (strict for $x > T$). Hence
+  \[
+    2 \int_0^\infty \frac{1 - F_T(x)}{e^x - 1}\,dx < \frac{2}{T}\int_0^\infty \frac{x}{e^x - 1}\,dx = \frac{\pi^2}{3T}.
+  \]
+  \item \emph{Primes ($m = 1$).} Since $|c(p)| \le 2\sqrt{p}$ and $F_T(\log p) = 1 - \frac{\log p}{T} \ge 0$ for $p < e^T$,
+  \[
+    -2 \sum_{p < e^T} \frac{c(p)\log p}{p}\,F_T(\log p)
+    \le 4 \sum_{p < e^T} \psi_1(p)\log p,
+    \qquad \psi_1(u) \coloneqq u^{-1/2}\!\left(1 - \frac{\log u}{T}\right).
+  \]
+  On $[1, e^T]$ we have $\psi_1(e^T) = 0$ and $-\psi_1'(u) = u^{-3/2}(\frac{1}{2} + \frac{1}{T} - \frac{\log u}{2T}) > 0$. By Stieltjes integration by parts against Chebyshev's function $\theta(u) = \sum_{p \le u} \log p$ and the explicit bound $\theta(u) < c_\theta u$ for all $u > 0$ with $c_\theta = 1.01624$~\cite[Theorem~9]{RS62},
+  \[
+    \sum_{p < e^T} \psi_1(p)\log p
+    = \int_1^{e^T} (-\psi_1'(u))\,\theta(u)\,du
+    \le c_\theta \int_1^{e^T} u(-\psi_1'(u))\,du.
+  \]
+  Substituting $u = e^x$ evaluates the integral in closed form:
+  \[
+    \int_1^{e^T} u(-\psi_1'(u))\,du
+    = \int_0^T e^{x/2}\!\left(\frac{1}{2} + \frac{1}{T} - \frac{x}{2T}\right)dx
+    = \frac{4}{T}\,e^{T/2} - 1 - \frac{4}{T}.
+  \]
+  Multiplying by $4 c_\theta$ gives the exact upper bound $\frac{16 c_\theta}{T} e^{T/2} - 4 c_\theta - \frac{16 c_\theta}{T}$.
+  \item \emph{Prime squares ($m = 2$).} By~\eqref{eq:hasse-c}, $-2 c(p^2)/p^2 \le 4/p$ for all primes $p$. Setting $Y = e^{T/2}$ and $S(u) = \sum_{p \le u} \frac{\log p}{p}$, Rosser--Schoenfeld~\cite[eq.~(3.24)]{RS62} gives $S(u) < \log u$ for all $u > 1$. Integration by parts yields
+  \[
+    -2 \sum_{p < Y} \frac{c(p^2)\log p}{p^2}\!\left(1 - \frac{2\log p}{T}\right)
+    \le 4 \int_1^Y \!\left(1 - \frac{2\log u}{T}\right)dS(u)
+    = \frac{8}{T} \int_1^Y \frac{S(u)}{u}\,du
+    < \frac{8}{T} \int_1^Y \frac{\log u}{u}\,du
+    = T.
+  \]
+  \item \emph{Higher prime powers ($m \ge 3$).} Since $|c(p^m)| \le 2p^{m/2}$ and $0 \le F_T(m\log p) \le 1$,
+  \[
+    -2 \sum_{p} \sum_{\substack{m \ge 3 \\ p^m < e^T}} \frac{c(p^m)\log p}{p^m}\,F_T(m\log p)
+    \le 4 \sum_{p} \frac{\log p}{p^{3/2}(1 - p^{-1/2})} \eqqcolon 4\mathcal{S}_3.
+  \]
+  Splitting $\mathcal{S}_3$ at $P_0 = 200{,}000$ and bounding the tail by Stieltjes integration by parts with $\theta(u) < c_\theta u$,
+  \[
+    \sum_{p > P_0} \frac{\log p}{p^{3/2}(1 - p^{-1/2})}
+    < \frac{1}{1 - P_0^{-1/2}}\!\left(\frac{3 c_\theta}{\sqrt{P_0}} - \frac{\theta(P_0)}{P_0^{3/2}}\right),
+  \]
+  our $70$-digit verification certifies $\mathcal{S}_3 < 2.476958994$.
+\end{enumerate}
+
+Combining~(1)--(4) in~\eqref{eq:weil-master}, note the exact cancellation
+\[
+  \frac{\pi^2}{3T} - \frac{16 c_\theta}{T} = \frac{-12.9699718663\dots}{T} < 0 \qquad (\forall\, T > 0),
+\]
+while the constant term satisfies
+\[
+  4\mathcal{S}_3 - 4 c_\theta - 2\log(2\pi) - 2\gamma_{\mathrm{Euler}} < 1.012690514 < 1.013.
+\]
+Dividing both sides by $\widehat{F}_T(0) = T > 0$ establishes~\eqref{eq:universal-fejer}. Setting $T = 2\log\log N_E - 2\log(8 c_\theta)$ for $N_E \ge 10^{11}$ yields $e^{T/2} = \frac{\log N_E}{8 c_\theta}$ and hence $\rank E(\Q) < \frac{\log N_E}{T} + \frac{2\log N_E}{T^2} + 1 + \frac{1.013}{T}$, proving part~(a); part~(b) follows by direct substitution of the certified $T$-values in \texttt{cutoffs\_paper9.json}. \qed
+
+\subsection{Proof of Theorem~\ref{thm:conductor-table} ($8$-term cosine convolution kernels)}
+To sharpen the conductor lower bounds for fixed ranks $r = 0, 1, \dots, 28$, we take $K = 8$ and define the continuous, even, piecewise-smooth function supported on $[-T/2, T/2]$ by
+\[
+  g(u) \coloneqq \sum_{k=0}^{K-1} c_k \cos\!\left(\frac{(2k+1)\pi u}{T}\right) \mathbf{1}_{[-T/2, T/2]}(u),
+  \qquad c_0 = 1,\; c_k \in \Q,\; T \in \Q_{>0}.
+\]
+Setting $F(x) \coloneqq (g * g)(x) / (g * g)(0)$, orthogonality on $[-T/2, T/2]$ gives $(g * g)(0) = \frac{T}{2}\sum_{k=0}^{K-1} c_k^2 > 0$, $\widehat{F}(t) = |\widehat{g}(t)|^2 / (g * g)(0) \ge 0$ for all $t \in \R$, and
+\[
+  \widehat{F}(0) = \frac{8T}{\pi^2}\,\frac{\Bigl(\sum_{k=0}^{K-1} (-1)^k c_k / (2k+1)\Bigr)^2}{\sum_{k=0}^{K-1} c_k^2}.
+\]
+Writing $\theta \coloneqq \pi |x| / T \in [0, \pi)$ for $|x| < T$, the normalized convolution admits the exact dimensionless representation $F(x) = \bigl(\sum_{j,k=0}^{K-1} c_j c_k \widetilde{B}_{j,k}(\theta)\bigr) / \sum_{k=0}^{K-1} c_k^2$, where
+\[
+  \widetilde{B}_{j,j}(\theta) = \left(1 - \frac{\theta}{\pi}\right)\cos\bigl((2j+1)\theta\bigr) + \frac{\sin\bigl((2j+1)\theta\bigr)}{(2j+1)\pi},
+\]
+and for $j < k$ with $m = j + k + 1$ and $n = k - j$,
+\[
+  \widetilde{B}_{j,k}(\theta) = \widetilde{B}_{k,j}(\theta)
+  = \frac{1}{\pi}\left(\frac{(-1)^{m-1}\cos(n\theta)\sin(m\theta)}{m} + \frac{(-1)^{n-1}\cos(m\theta)\sin(n\theta)}{n}\right).
+\]
+Rearranging~\eqref{eq:weil-master} yields, for any curve $E/\Q$ of rank $\ge r$,
+\begin{equation}\label{eq:logN-min}
+  \log N_E \ge r\,\widehat{F}(0) + 2\log(2\pi) + 2\gamma_{\mathrm{Euler}} - I_\Gamma(F) - W_{\mathrm{primes}}(F),
+\end{equation}
+where $I_\Gamma(F) = 2\int_0^T \frac{1-F(x)}{e^x - 1}\,dx - 2\log(1 - e^{-T})$ (the tail integral on $[T,\infty)$ is exact in closed form!) and $W_{\mathrm{primes}}(F)$ maximizes $-2\sum_{m=1}^{\lfloor T/\log p\rfloor} \frac{c(p^m)\log p}{p^m} F(m\log p)$ independently at each prime $p < e^T$ over all good integers $a_p \in \Z \cap [-2\sqrt{p}, 2\sqrt{p}]$ and all bad reductions $a_p \in \{-1, 0, 1\}$.
+
+For each $r \in \{0, 1, \dots, 28\}$, we store exact rational parameters $(T; c_0, \dots, c_7)$ in \texttt{cutoffs\_paper9.json} and certify~\eqref{eq:logN-min} in $70$-digit \texttt{Decimal} arithmetic, cross-checking $I_\Gamma(F)$ between $24$- and $48$-panel $16$-point Gauss--Legendre quadrature (discrepancy $< 2\times 10^{-50}$) and adding a $+10^{-30}$ upper safety margin to $I_\Gamma(F)$. The resulting certified bounds appear in Table~\ref{tab:conductors}. For $r = 0$ and $r = 1$, we obtain $\log N_E \ge 2.3866$ ($N_E > 10.87$, hence $N_E \ge 11$) and $\log N_E \ge 3.5979$ ($N_E > 36.52$, hence $N_E \ge 37$), both matching the true smallest conductors \texttt{11a1} and \texttt{37a1}. \qed
+
+\begin{table}[ht]
+\centering
+\caption{Certified conductor lower bounds $N_E \ge N_{\min}(r)$ for $\rank E(\Q) \ge r$ via $8$-term rational cosine kernels (Theorem~\ref{thm:conductor-table}, $55$-digit certified). Lower bounds on $\log N_E$ and scientific mantissas are floor-rounded; exact integer ceilings are listed for $r \le 9$.}
+\label{tab:conductors}
+\footnotesize
+\begin{tabular}{@{}rrrr|rrrr@{}}
+\toprule
+$r$ & $T$ & $\log N_{\min}(r)$ & Certified $N_{\min}(r)$ & $r$ & $T$ & $\log N_{\min}(r)$ & Certified $N_{\min}(r)$ \\
+\midrule
+$0$  & $2.950$ & $2.3866$   & $11$ (exact)                   & $15$ & $8.406$  & $67.1780$  & $1.496 \times 10^{29}$ \\
+$1$  & $3.680$ & $3.5979$   & $37$ (exact)                   & $16$ & $8.523$  & $73.4838$  & $8.196 \times 10^{31}$ \\
+$2$  & $4.500$ & $5.4067$   & $223$                          & $17$ & $8.750$  & $79.9334$  & $5.184 \times 10^{34}$ \\
+$3$  & $5.150$ & $8.0156$   & $3{,}028$                      & $18$ & $8.867$  & $86.5167$  & $3.747 \times 10^{37}$ \\
+$4$  & $4.920$ & $11.1851$  & $72{,}053$                     & $19$ & $9.054$  & $93.2287$  & $3.081 \times 10^{40}$ \\
+$5$  & $5.520$ & $14.8435$  & $2{,}795{,}706$                & $20$ & $9.171$  & $100.0628$ & $2.862 \times 10^{43}$ \\
+$6$  & $6.637$ & $18.9003$  & $161{,}551{,}354$              & $21$ & $9.288$  & $107.0128$ & $2.986 \times 10^{46}$ \\
+$7$  & $6.257$ & $23.2949$  & $13{,}087{,}377{,}867$         & $22$ & $9.405$  & $114.0727$ & $3.476 \times 10^{49}$ \\
+$8$  & $6.657$ & $27.9880$  & $1{,}429{,}068{,}154{,}779$    & $23$ & $9.592$  & $121.2397$ & $4.505 \times 10^{52}$ \\
+$9$  & $7.004$ & $32.9488$  & $203{,}938{,}547{,}175{,}393$  & $24$ & $9.725$  & $128.5078$ & $6.460 \times 10^{55}$ \\
+$10$ & $7.311$ & $38.1550$  & $3.719 \times 10^{16}$         & $25$ & $9.788$  & $135.8731$ & $1.020 \times 10^{59}$ \\
+$11$ & $7.538$ & $43.5820$  & $8.461 \times 10^{18}$         & $26$ & $9.905$  & $143.3319$ & $1.771 \times 10^{62}$ \\
+$12$ & $7.765$ & $49.2139$  & $2.362 \times 10^{21}$         & $27$ & $10.022$ & $150.8812$ & $3.364 \times 10^{65}$ \\
+$13$ & $7.952$ & $55.0319$  & $7.944 \times 10^{23}$         & $28$ & $10.155$ & $158.5175$ & $6.971 \times 10^{68}$ \\
+$14$ & $8.219$ & $61.0241$  & $3.180 \times 10^{26}$         & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As an independent consistency check of~\eqref{eq:weil-ef}, evaluating the $1$-term Odlyzko kernel at $T = 6.5$ ($p \le 665$) on the four classical smallest-conductor curves of ranks $0, 1, 2, 3$ yields $\mathrm{RHS}/\widehat{F}(0) = 0.000036$ on \texttt{11a1}, $1.000204$ on \texttt{37a1}, $2.001905$ on \texttt{389a1}, and $3.006476$ on \texttt{5077a1}, certifying their exact ranks immediately.
+
+
+\section{Pillar B: Elementary Chandee--Soundararajan Bounds on $L(E,1)$ and $L'(E,1)$}\label{sec:pillar-B}
+
+\subsection{The $\sigma \to +\infty$ minorant and its Fourier transform}
+Assume~\cite[Theorem~1.1]{RH26} and let $r = \ord_{s=1} L(E, s) \in \{0, 1\}$. Since $\Lambda(E, s)$ is entire of order $1$ with $\Lambda(E, 2-s) = w_E \Lambda(E, s)$ and all zeros on $\Re s = 1$, its Hadamard factorization gives, for every $\sigma > 0$,
+\[
+  \frac{\Lambda(E, 1 + \sigma)}{\Lambda^{(r)}(E, 1)/r!}
+  = \sigma^r \prod_{\gamma > 0}\!\left(1 + \frac{\sigma^2}{\gamma^2}\right).
+\]
+Since $L^{(r)}(E, 1)/r! > 0$ (as $L(E, 1+\sigma) > 0$ for $\sigma > 1/2$ and $\Lambda(E, 1+\sigma)$ has no zeros for $\sigma > 0$), taking logarithms yields
+\begin{equation}\label{eq:hadamard-log}
+  \log\!\left(\frac{L^{(r)}(E, 1)}{r!}\right)
+  = \sigma\log\frac{\sqrt{N_E}}{2\pi} + \log\Gamma(1 + \sigma) + \log L(E, 1 + \sigma) - r\log\sigma
+    - \sum_{\gamma \ne 0} \frac{1}{2}\log\!\left(1 + \frac{\sigma^2}{\gamma^2}\right),
+\end{equation}
+where the sum runs over all nonzero ordinates $\gamma$ of zeros $1 + i\gamma$ (counted with multiplicity).
+
+For any $\sigma > 0$ and $\Delta > 0$, define the elementary minorant
+\begin{equation}\label{eq:minorant}
+  m_{\sigma,\Delta}(t)
+  \coloneqq \int_0^\sigma \frac{u}{u^2 + t^2}\left(1 - \frac{\cos^2(\Delta t / 2)}{\cosh^2(\Delta u / 2)}\right)du.
+\end{equation}
+Since $\frac{1}{2}\log(1 + \sigma^2/t^2) = \int_0^\sigma \frac{u}{u^2 + t^2}\,du$ and $\cos^2(\Delta t/2)/\cosh^2(\Delta u/2) \ge 0$, we have the pointwise inequality $0 \le m_{\sigma,\Delta}(t) \le \frac{1}{2}\log(1 + \sigma^2/t^2)$ for all $t \ne 0$. Its inverse Fourier transform $G_{\sigma,\Delta}(x) = \frac{1}{2\pi}\int_{-\infty}^\infty m_{\sigma,\Delta}(t) e^{ixt}\,dt$ is supported on $[-\Delta, \Delta]$ and given explicitly by
+\[
+  G_{\sigma,\Delta}(x) = \int_0^\sigma \frac{\sinh(u(\Delta - |x|))}{4\cosh^2(\Delta u / 2)}\,du \qquad (|x| \le \Delta),
+\]
+with $G_{\sigma,\Delta}(0) = \frac{1}{\Delta}\log\cosh(\Delta\sigma/2)$.
+
+Replacing $\frac{1}{2}\log(1 + \sigma^2/\gamma^2)$ by $m_{\sigma,\Delta}(\gamma)$ in~\eqref{eq:hadamard-log}, adding and subtracting the $r$ central zeros $\gamma = 0$, and applying the Weil explicit formula~\eqref{eq:weil-ef} to the pair $(G_{\sigma,\Delta}, m_{\sigma,\Delta})$ (scaled by $G_{\sigma,\Delta}(0)$) yields
+\begin{align*}
+  \log\!\left(\frac{L^{(r)}(E, 1)}{r!}\right)
+  &\le \left(\frac{\sigma}{2} - G_{\sigma,\Delta}(0)\right)\log N_E
+     + \log\Gamma(1 + \sigma) - \sigma\log(2\pi) + 2 G_{\sigma,\Delta}(0)\bigl(\log(2\pi) + \gamma_{\mathrm{Euler}}\bigr)\\
+  &\quad - 2\int_0^\infty \frac{G_{\sigma,\Delta}(0) - G_{\sigma,\Delta}(x)}{e^x - 1}\,dx
+     + r\bigl(m_{\sigma,\Delta}(0) - \log\sigma\bigr) + \log L(E, 1 + \sigma)\\
+  &\quad + 2\sum_{p^k < e^\Delta} \frac{c(p^k)\log p}{p^k}\,G_{\sigma,\Delta}(k\log p).
+\end{align*}
+
+We now let $\sigma \to +\infty$. Using Malmsten's formula $\log\Gamma(1+\sigma) = \int_0^\infty \bigl(\sigma e^{-x} - \frac{1-e^{-\sigma x}}{e^x-1}\bigr)\frac{dx}{x}$ together with $G_{\sigma,\Delta}(0) = \frac{\sigma}{2} - \frac{\log 2}{\Delta} + O(e^{-\Delta\sigma})$ and $\log L(E, 1+\sigma) \to 0$, every term converges cleanly:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2em]
+  \item $\frac{\sigma}{2} - G_{\sigma,\Delta}(0) \to \frac{\log 2}{\Delta}$.
+  \item For $0 < |x| < \Delta$, substituting $w = \Delta u / 2$ gives
+  \[
+    G_{\infty,\Delta}(x) \coloneqq \lim_{\sigma\to\infty} G_{\sigma,\Delta}(x) = \frac{1}{2\Delta}\,H\!\left(1 - \frac{|x|}{\Delta}\right),
+    \qquad H(a) \coloneqq \int_0^\infty \frac{\sinh(2aw)}{\cosh^2 w}\,dw \quad (a \in [0, 1)).
+  \]
+  \item For the rank-$1$ offset, $m_{\sigma,\Delta}(0) = \int_0^\sigma \frac{\tanh^2(\Delta u/2)}{u}\,du = \int_0^{\Delta\sigma/2} \frac{\tanh^2 w}{w}\,dw$, so
+  \[
+    m_{\sigma,\Delta}(0) - \log\sigma
+    = \log\frac{\Delta}{2} + \int_0^1 \frac{\tanh^2 w}{w}\,dw - \int_1^{\Delta\sigma/2} \frac{\sech^2 w}{w}\,dw
+    \longrightarrow \log\frac{\Delta}{2} + C_0.
+  \]
+  \item The archimedean terms converge to
+  \[
+    C_\Gamma(\Delta) \coloneqq -\frac{2\log 2}{\Delta}\bigl(\log(2\pi) + \gamma_{\mathrm{Euler}}\bigr)
+    + 2\int_0^\infty \frac{\frac{\log 2}{\Delta} - \bigl(\frac{1}{2x} - G_{\infty,\Delta}(x)\bigr)}{e^x - 1}\,dx.
+  \]
+\end{enumerate}
+Hence, for every $\Delta > 0$ and $r = \ord_{s=1} L(E, s) \in \{0, 1\}$,
+\begin{equation}\label{eq:cs-limit}
+  \log\!\left(\frac{L^{(r)}(E, 1)}{r!}\right)
+  \le \frac{\log 2}{\Delta}\log N_E + C_\Gamma(\Delta) + r\!\left(\log\frac{\Delta}{2} + C_0\right)
+      + 2\sum_{p^k < e^\Delta} \frac{c(p^k)\log p}{p^k}\,G_{\infty,\Delta}(k\log p).
+\end{equation}
+
+\subsection{Two elementary kernel lemmas}
+
+\begin{lemma}[Sharp two-sided bound on $2x G_{\infty,\Delta}(x)$]\label{lem:kernel-2xG}
+For every $a \in [0, 1)$, we have
+\[
+  0 \le (1 - a)\,H(a) \le \min\!\big(1,\; (2\log 2)\,a\big).
+\]
+Equivalently, for every $\Delta > 0$ and every $x \in (0, \Delta]$,
+\begin{equation}\label{eq:2xG-bound}
+  0 \le 2x\,G_{\infty,\Delta}(x) \le \min\!\left(1,\; (2\log 2)\!\left(1 - \frac{x}{\Delta}\right)\right).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Clearly $H(a) \ge 0$. For the bound $(1 - a)H(a) < 1$, observe that for all $w > 0$,
+\[
+  \frac{\sinh(2aw)}{\cosh^2 w} = \frac{2(e^{2aw} - e^{-2aw})}{(e^w + e^{-w})^2} < 2 e^{-2(1-a)w},
+\]
+and integrating over $w \in (0, \infty)$ gives $H(a) < \frac{1}{1-a}$.
+
+For the linear bound $(1-a)H(a) \le (2\log 2)a$, substitute $t = e^{-2w} \in (0, 1]$ to obtain $H(a) = \int_0^1 \frac{t^{-a} - t^a}{(1+t)^2}\,dt$. Since $t^{-a} - t^a - 2a\log(1/t) = 2(\sinh(a\log(1/t)) - a\log(1/t)) \ge 0$ and $(1+t)^{-2} \le 1$ on $(0, 1]$, we have
+\[
+  H(a) - \int_0^1 \frac{2a\log(1/t)}{(1+t)^2}\,dt
+  \le \int_0^1 \bigl(t^{-a} - t^a - 2a\log(1/t)\bigr)\,dt
+  = \frac{1}{1-a} - \frac{1}{1+a} - 2a = \frac{2a^3}{1 - a^2}.
+\]
+Integration by parts evaluates $\int_0^1 \frac{\log(1/t)}{(1+t)^2}\,dt = \int_0^1 \frac{dt}{1+t} = \log 2$, so $H(a) \le 2a\log 2 + \frac{2a^3}{1-a^2}$. Multiplying by $1 - a$ yields
+\[
+  (1 - a)H(a) \le (2\log 2)\,a - 2a^2\!\left(\log 2 - \frac{a}{1+a}\right) \le (2\log 2)\,a,
+\]
+since $\frac{a}{1+a} < \frac{1}{2} < \log 2$ for all $a \in [0, 1)$. Putting $a = 1 - x/\Delta$ gives~\eqref{eq:2xG-bound}.
+\end{proof}
+
+\begin{lemma}[Negativity of $C_\Gamma(\Delta)$]\label{lem:C-gamma-neg}
+For every $\Delta \ge 1$,
+\[
+  C_\Gamma(\Delta) \le \frac{\log 2}{\Delta}\!\left(-2\log(2\pi) - 2\gamma_{\mathrm{Euler}} + \frac{\pi^2}{3\Delta}\right) < 0.
+\]
+\end{lemma}
+
+\begin{proof}
+Define $\phi(a) \coloneqq \frac{1}{1-a} - H(a) = \int_0^1 \frac{(2+t)t^{1-a} + t^a}{(1+t)^2}\,dt$ for $a \in [0, 1]$. Then $\phi(1) = \int_0^1 \frac{2}{1+t}\,dt = 2\log 2$, and for every $a \in [0, 1]$,
+\[
+  \phi'(a) = \int_0^1 \frac{\bigl((2+t)t^{1-a} - t^a\bigr)\log(1/t)}{(1+t)^2}\,dt
+  \le \int_0^1 \frac{2\log(1/t)}{(1+t)^2}\,dt = 2\log 2,
+\]
+since $t^{1-a} \le 1$ and $t^a \ge t$ for $t \in (0, 1]$ imply $(2+t)t^{1-a} - t^a \le (2+t) - t = 2$. By the mean value theorem, $\phi(1) - \phi(a) \le (2\log 2)(1 - a)$ for all $a \in [0, 1]$. Putting $a = 1 - x/\Delta$ for $x \in (0, \Delta]$, we obtain
+\[
+  \frac{\log 2}{\Delta} - \left(\frac{1}{2x} - G_{\infty,\Delta}(x)\right)
+  = \frac{\phi(1) - \phi(a)}{2\Delta}
+  \le \frac{\log 2}{\Delta^2}\,x.
+\]
+For $x > \Delta$, the same bound holds trivially since $\frac{\log 2}{\Delta} - \frac{1}{2x} < \frac{\log 2}{\Delta} < \frac{\log 2}{\Delta^2}x$. Integrating against $\frac{2}{e^x - 1}$ over $(0, \infty)$ using $\int_0^\infty \frac{x}{e^x-1}\,dx = \frac{\pi^2}{6}$ yields the displayed upper bound. At $\Delta \ge 1$, the parenthetical factor is at most $-2\log(2\pi) - 2\gamma_{\mathrm{Euler}} + \pi^2/3 = -1.5403173289\dots < 0$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:pillar-B}}
+We bound the prime-power sum in~\eqref{eq:cs-limit} by splitting into $k = 1$, $k = 2$, and $k \ge 3$ for any $\Delta \ge 2$:
+\begin{itemize}[leftmargin=1.5em]
+  \item \emph{$k = 1$ primes.} Since $G_{\infty,\Delta}(x)$ is strictly decreasing on $(0, \Delta]$ (as $H'(a) > 0$) with $G_{\infty,\Delta}(\Delta) = 0$, the function $\psi_B(u) \coloneqq u^{-1/2} G_{\infty,\Delta}(\log u)$ is strictly decreasing on $[2, e^\Delta]$. Using $|c(p)| \le 2\sqrt{p}$, Stieltjes integration by parts with $\theta(u) < c_\theta u$~\cite[Theorem~9]{RS62} yields
+  \[
+    2\sum_{p < e^\Delta} \frac{c(p)\log p}{p}\,G_{\infty,\Delta}(\log p)
+    \le 4\sum_{p < e^\Delta} \psi_B(p)\log p
+    \le 4 c_\theta \int_2^{e^\Delta} u(-\psi_B'(u))\,du
+    = 4 c_\theta J(\Delta),
+  \]
+  where $J(\Delta) \coloneqq \sqrt{2}\,G_{\infty,\Delta}(\log 2) + \int_{\log 2}^\Delta e^{x/2} G_{\infty,\Delta}(x)\,dx$. To bound $J(\Delta)$ elementarily, split the integral at $\Delta/2$ (note $\Delta/2 \ge 1 > \log 2$) and apply Lemma~\ref{lem:kernel-2xG}:
+  \begin{itemize}[leftmargin=1.5em]
+    \item $\sqrt{2}\,G_{\infty,\Delta}(\log 2) \le \frac{\sqrt{2}}{2\log 2}$;
+    \item on $[\log 2, \Delta/2]$, $G_{\infty,\Delta}(x) \le \frac{1}{2x} \le \frac{1}{2\log 2}$, so $\int_{\log 2}^{\Delta/2} e^{x/2} G_{\infty,\Delta}(x)\,dx \le \frac{e^{\Delta/4} - \sqrt{2}}{\log 2}$;
+    \item on $[\Delta/2, \Delta]$, $G_{\infty,\Delta}(x) \le \frac{\log 2}{x}(1 - \frac{x}{\Delta}) \le \frac{2\log 2}{\Delta}(1 - \frac{x}{\Delta})$, so
+    \[
+      \int_{\Delta/2}^\Delta e^{x/2} G_{\infty,\Delta}(x)\,dx
+      \le \frac{2\log 2}{\Delta}\!\left(\frac{4}{\Delta} e^{\Delta/2} - e^{\Delta/4} - \frac{4}{\Delta} e^{\Delta/4}\right)
+      < \frac{8\log 2}{\Delta^2}\,e^{\Delta/2}.
+    \]
+  \end{itemize}
+  Summing the three pieces, the $\sqrt{2}$ boundary terms combine to $-\frac{\sqrt{2}}{2\log 2}$, giving
+  \[
+    4 c_\theta J(\Delta) < \frac{32 c_\theta \log 2}{\Delta^2}\,e^{\Delta/2} + \frac{4 c_\theta}{\log 2}\,e^{\Delta/4} - \frac{2\sqrt{2}\,c_\theta}{\log 2}.
+  \]
+  \item \emph{$k = 2$ prime squares.} Since $|c(p^2)| \le 2p$ and $4(\log p) G_{\infty,\Delta}(2\log p) \le 1$ by Lemma~\ref{lem:kernel-2xG}, Rosser--Schoenfeld~\cite[eq.~(3.20)]{RS62} gives
+  \[
+    2\sum_{p < e^{\Delta/2}} \frac{c(p^2)\log p}{p^2}\,G_{\infty,\Delta}(2\log p)
+    \le \sum_{p < e^{\Delta/2}} \frac{1}{p}
+    < \log\frac{\Delta}{2} + B + \frac{4}{\Delta^2},
+  \]
+  where $B < 0.2614972129$.
+  \item \emph{$k \ge 3$ prime powers.} By Lemma~\ref{lem:kernel-2xG}, $2(k\log p) G_{\infty,\Delta}(k\log p) \le 1$, so $|c(p^k)| \le 2 p^{k/2}$ gives
+  \[
+    2\sum_{p}\sum_{\substack{k \ge 3 \\ p^k < e^\Delta}} \frac{c(p^k)\log p}{p^k}\,G_{\infty,\Delta}(k\log p)
+    \le 2\sum_p \sum_{k \ge 3} \frac{1}{k p^{k/2}}
+    < 1.0437343624 = \mathcal{K}_3,
+  \]
+  certified in $70$-digit arithmetic by summing primes $p \le 200{,}000$ and bounding the tail via Stieltjes integration by parts.
+\end{itemize}
+Combining these bounds in~\eqref{eq:cs-limit} gives~\eqref{eq:B-exact}. Dropping $C_\Gamma(\Delta) < 0$ (Lemma~\ref{lem:C-gamma-neg}) and substituting the certified bounds $32 c_\theta \log 2 < 22.541$, $4 c_\theta / \log 2 < 5.865$, and $B + \mathcal{K}_3 - 2\sqrt{2}\,c_\theta/\log 2 = -2.8415944696\dots < -2.841$ establishes~\eqref{eq:B-elem}. Finally, taking $\Delta = 2\log\log N_E - 2\log(16 c_\theta)$ in~\eqref{eq:B-elem} balances the first two terms at $O\bigl(\frac{\log N_E}{(\log\log N_E)^2}\bigr)$, giving~\eqref{eq:B-asympt}. \qed
+
+\begin{table}[ht]
+\centering
+\caption{Certified explicit upper bounds on $\log L(E,1)$ (rank~$0$) and $\log L'(E,1)$ (rank~$1$) from Theorem~\ref{thm:pillar-B}: exact-integral bounds $B_r^{\mathrm{ex}}$ at the listed $\Delta$ and parenthetical elementary bounds $B_r^{\mathrm{el}}$ (from~\eqref{eq:B-elem}, evaluated at their own optimal $\Delta_{\mathrm{elem}}$ recorded in \texttt{cutoffs\_paper9.json}). Bounds are ceiling-rounded to $2$ decimal places; the rightmost asymptotic column is nearest-rounded.}
+\label{tab:pillar-B}
+\small
+\begin{tabular}{@{}rccccc@{}}
+\toprule
+$N_E$ & $\Delta$ ($r{=}0$) & $B_0^{\mathrm{ex}}$ ($B_0^{\mathrm{el}}$) & $\Delta$ ($r{=}1$) & $B_1^{\mathrm{ex}}$ ($B_1^{\mathrm{el}}$) & $\frac{\log 2}{2}\frac{\log N_E}{\log\log N_E}$ \\
+\midrule
+$10^{2}$    & $2.00$  & $6.62$ ($22.62$)   & $2.00$  & $6.83$ ($23.19$)   & $1.05$   \\
+$10^{6}$    & $2.15$  & $9.79$ ($24.84$)   & $2.00$  & $10.03$ ($25.45$)  & $1.82$   \\
+$10^{12}$   & $3.10$  & $13.44$ ($27.97$)  & $2.85$  & $14.04$ ($28.63$)  & $2.89$   \\
+$10^{50}$   & $5.75$  & $26.71$ ($44.33$)  & $5.60$  & $27.97$ ($45.27$)  & $8.41$   \\
+$10^{100}$  & $7.10$  & $38.97$ ($61.62$)  & $7.00$  & $40.44$ ($62.74$)  & $14.67$  \\
+$10^{1000}$ & $11.65$ & $181.24$ ($256.68$)& $11.60$ & $183.23$ ($258.37$)& $103.08$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Direct evaluation of~\eqref{eq:cs-limit} using the exact $a_p(E)$ confirms every sign and constant: for \texttt{11a1} ($\log L(E,1) = -1.37104380\dots$), $\Delta = 2, 4, 7$ yield upper bounds $-1.2699$, $-1.3480$, $-1.3621$ (gaps $+0.1011$, $+0.0230$, $+0.0089$); for \texttt{37a1} ($\log L'(E,1) = -1.18417091\dots$), $\Delta = 2, 4, 7$ yield $-1.0782$, $-1.1505$, $-1.1740$ (gaps $+0.1060$, $+0.0337$, $+0.0102$).
+
+
+\section{Pillar C: Sharp Period Lower Bound and Explicit Goldfeld--Szpiro Bounds}\label{sec:pillar-C}
+
+\subsection{Proof of Theorem~\ref{thm:period} (six-line pure-algebraic AGM proof)}
+Let $y^2 + a_1 xy + a_3 y = x^3 + a_2 x^2 + a_4 x + a_6$ be a global minimal Weierstrass model of $E/\Q$, with invariant differential $\omega_E = \frac{dx}{2y + a_1 x + a_3}$ and Tate invariants $c_4, c_6 \in \Z$ satisfying $c_4^3 - c_6^2 = 1728\Delta_E \ne 0$~\cite[Chapter~III, \S 1]{Sil09}. Completing the square via $Y = 2y + a_1 x + a_3$ and translating $X = x + b_2/12$ transforms the model to
+\[
+  Y^2 = 4X^3 - \frac{c_4}{12}X - \frac{c_6}{216}, \qquad \omega_E = \frac{dX}{Y},
+\]
+with no rescaling of the differential. Put $H_E = \max(|c_4|^3, c_6^2) > 0$, rescale $X = H_E^{1/6} u$, and define the normalized invariants $a \coloneqq c_4 H_E^{-1/3} \in [-1, 1]$ and $b \coloneqq c_6 H_E^{-1/2} \in [-1, 1]$, which satisfy $a^3 \ne b^2$ since $\Delta_E \ne 0$. Then the identity-component real period is
+\[
+  \omega_1 = H_E^{-1/12}\cdot 2\int_{e_1}^\infty \frac{du}{\sqrt{p(u)}},
+  \qquad p(u) \coloneqq 4u^3 - \frac{a}{12}u - \frac{b}{216},
+\]
+where $e_1$ is the largest real root of $p(u) = 0$.
+
+For any $u \ge \frac{1}{6}$, we have
+\[
+  p(u) \ge 4u^3 - \frac{1}{12}u - \frac{1}{216} = \left(u - \frac{1}{6}\right)\!\left(4u^2 + \frac{2}{3}u + \frac{1}{36}\right) \ge 0,
+\]
+with equality at $u = \frac{1}{6}$ impossible because $a = b = 1$ contradicts $a^3 \ne b^2$. Thus $e_1 < \frac{1}{6}$, and applying the same argument to $-p(-u)$ gives $-\frac{1}{6} < e_1 < \frac{1}{6}$.
+
+\medskip\noindent\emph{Case 1: $\Delta_E > 0$ ($c_\infty = 2$).}
+Here $p(u) = 4(u - e_1)(u - e_2)(u - e_3)$ has three real roots $e_1 > e_2 > e_3$ with $e_1 + e_2 + e_3 = 0$. Substituting $u = e_1 + (e_1 - e_2)\tan^2\theta$ gives Gauss's AGM identity
+\[
+  2\int_{e_1}^\infty \frac{du}{\sqrt{p(u)}} = \frac{\pi}{\AGM\!\bigl(\sqrt{e_1 - e_3},\, \sqrt{e_1 - e_2}\bigr)}.
+\]
+By the AM--GM and root-mean-square inequalities,
+\[
+  \AGM\!\bigl(\sqrt{e_1 - e_3},\, \sqrt{e_1 - e_2}\bigr)
+  \le \frac{\sqrt{e_1 - e_3} + \sqrt{e_1 - e_2}}{2}
+  \le \sqrt{\frac{(e_1 - e_3) + (e_1 - e_2)}{2}}
+  = \sqrt{\frac{3e_1}{2}} < \frac{1}{2},
+\]
+since $e_1 + e_2 + e_3 = 0$ and $e_1 < \frac{1}{6}$. Hence $\omega_1 > 2\pi H_E^{-1/12}$ and $\Omega_E = 2\omega_1 > 4\pi H_E^{-1/12}$.
+
+\medskip\noindent\emph{Case 2: $\Delta_E < 0$ ($c_\infty = 1$).}
+Here $p(u) = 4(u - e_1)(u^2 + e_1 u + e_1^2 - a/48)$ has one real root $e_1$ and discriminant factor $s \coloneqq \sqrt{3e_1^2 - a/48} > \frac{3}{2}|e_1|$. Substituting $u - e_1 = s\tan^2(\theta/2)$ yields
+\[
+  2\int_{e_1}^\infty \frac{du}{\sqrt{p(u)}} = \frac{2\pi}{\AGM\!\bigl(2\sqrt{s},\, \sqrt{2s + 3e_1}\bigr)},
+\]
+where $2s + 3e_1 > 0$. By AM--GM and root-mean-square,
+\[
+  \AGM\!\bigl(2\sqrt{s},\, \sqrt{2s + 3e_1}\bigr)^2
+  \le \left(\frac{2\sqrt{s} + \sqrt{2s + 3e_1}}{2}\right)^2
+  \le \frac{4s + (2s + 3e_1)}{2} = 3s + \frac{3}{2}e_1.
+\]
+Since $1 - \frac{3}{2}e_1 > \frac{3}{4} > 0$, the strict bound $3s + \frac{3}{2}e_1 < 1$ is equivalent to
+\[
+  Q(e_1, a) \coloneqq \frac{99}{4}e_1^2 + 3e_1 - 1 - \frac{3a}{16} < 0.
+\]
+We check $Q(e_1, a) < 0$ in two subcases:
+\begin{itemize}[leftmargin=1.5em]
+  \item If $-\frac{1}{6} < e_1 \le \frac{1}{10}$, then $\frac{99}{4}e_1^2 + 3e_1 \le \frac{219}{400}$ (attained at $e_1 = \frac{1}{10}$) and $-a \le 1$, so $Q(e_1, a) \le \frac{219}{400} - 1 + \frac{3}{16} = -\frac{106}{400} < 0$.
+  \item If $\frac{1}{10} < e_1 < \frac{1}{6}$, then $p(e_1) = 0$ and $b \le 1$ give $ae_1 = 48 e_1^3 - b/18 \ge 48 e_1^3 - 1/18$, whence
+  \[
+    4e_1\,Q(e_1, a)
+    = 99e_1^3 + 12e_1^2 - 4e_1 - \frac{3}{4}ae_1
+    \le \left(e_1 - \frac{1}{6}\right)\!\left(63e_1^2 + \frac{45}{2}e_1 - \frac{1}{4}\right) < 0,
+  \]
+  as $e_1 - \frac{1}{6} < 0$ and $63e_1^2 + \frac{45}{2}e_1 - \frac{1}{4} > 2.63 > 0$.
+\end{itemize}
+Thus $\AGM(2\sqrt{s}, \sqrt{2s+3e_1}) < 1$, giving $\Omega_E = \omega_1 > 2\pi H_E^{-1/12}$. Sharpness is attained in the limit $a \to 1$, $b \to 1$ (for $\Delta_E > 0$ and $\Delta_E < 0$ alike, where $e_1 \to 1/6$ and the AGM denominator approaches $1/2$ and $1$, respectively). On \texttt{11a1} ($\Delta_E < 0$), $2\pi H_E^{-1/12} = 1.2059\dots$ already captures $95.0\%$ of the true period $\Omega_E = 1.2692\dots$. \qed
+
+\subsection{Local minimality valuation lemma and the $abc$ height reduction}
+
+\begin{lemma}[Local minimality valuation bounds]\label{lem:local-val}
+Let $E/\Q$ have global minimal Weierstrass invariants $c_4, c_6 \in \Z$ with $c_4 c_6 \ne 0$, and write $g \coloneqq \gcd(c_4^3, c_6^2)$, $A \coloneqq c_4^3/g$, $B \coloneqq c_6^2/g$, $C \coloneqq 1728\Delta_E/g$, so that $A - B = C$ with $A, B, C$ pairwise coprime. Then
+\begin{equation}\label{eq:grad-bound}
+  g \cdot \rad(ABC) \le 1296\, |c_4|\,|c_6|\, N_E \le 1296\, H_E^{5/6} N_E.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write $u_p = v_p(c_4)$, $w_p = v_p(c_6)$, and $m_p = v_p(g) = \min(3u_p, 2w_p)$ for each prime $p$. Note that $v_p(\rad(ABC)) \in \{0, 1\}$.
+\begin{itemize}[leftmargin=1.5em]
+  \item \emph{Primes $p \ge 5$.} If $p \nmid N_E$, then $m_p = 0$ and $p \nmid C$, so $v_p(g\rad(ABC)) \le 1 \le u_p + w_p$ whenever $p \mid AB$ (and $0$ otherwise). If $p \mid N_E$ is multiplicative, then $u_p = w_p = m_p = 0$ and $v_p(N_E) = 1$, so $v_p(g\rad(ABC)) = 1 = v_p(N_E)$. If $p \mid N_E$ is additive, then $u_p \ge 1$, $w_p \ge 1$, $v_p(N_E) = 2$, and minimality excludes $u_p \ge 4$ and $w_p \ge 6$ simultaneously (since scaling by $p$ divides $(c_4, c_6, \Delta_E)$ by $(p^4, p^6, p^{12})$). Checking $u_p \le 3$ and $w_p \le 5$ separately shows $\min(3u_p, 2w_p) \le u_p + w_p + 1$, whence $v_p(g\rad(ABC)) \le m_p + 1 \le u_p + w_p + 2 = v_p(|c_4 c_6| N_E)$.
+  \item \emph{Primes $p = 2$ and $p = 3$.} Over $\Z_2$, $3$ is a unit; hence if $2^8 \mid c_4$ and $2^{11} \mid c_6$, the short model $y^2 = x^3 - \frac{c_4}{48\cdot 2^4}x - \frac{c_6}{864\cdot 2^6}$ is integral over $\Z_2$ with discriminant $\Delta_E / 2^{12}$, contradicting minimality. Thus $u_2 \le 7$ or $w_2 \le 10$, which implies $m_2 \le u_2 + w_2 + 3$ and hence $v_2(g\rad(ABC)) \le u_2 + w_2 + 4$. Symmetrically, over $\Z_3$, $2$ is a unit; if $3^5 \mid c_4$ and $3^9 \mid c_6$, then $y^2 = x^3 - \frac{c_4}{48\cdot 3^4}x - \frac{c_6}{864\cdot 3^6}$ is integral over $\Z_3$, contradicting minimality. Thus $u_3 \le 4$ or $w_3 \le 8$, which implies $m_3 \le u_3 + w_3 + 3$ and hence $v_3(g\rad(ABC)) \le u_3 + w_3 + 4$.
+\end{itemize}
+Multiplying over all primes yields $g\rad(ABC) \le 2^4 \cdot 3^4 |c_4||c_6| N_E = 1296 |c_4||c_6| N_E$, and $|c_4||c_6| \le H_E^{1/3} H_E^{1/2} = H_E^{5/6}$ gives~\eqref{eq:grad-bound}.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:pillar-C}}
+\emph{Part~\textup{(a)} (Tier~1).} Assume~\cite[Theorem~1.1]{RH26}, \cite[Corollary~1.8]{Sha26}, \cite[Theorem~1.1]{BSD26}, and~\cite[Theorem~1.1]{LowBSD}. For any $E/\Q$ of rank $r \in \{0, 1\}$, \cite[Corollary~1.8]{Sha26} gives $\operatorname{corank}_{\Z_q}\Sel_{q^\infty}(E/\Q) = r \in \{0, 1\}$, so~\cite[Theorem~1.1]{LowBSD} establishes the exact BSD formula~\eqref{eq:exact-bsd}. By Mazur's torsion theorem~\cite{Maz77}, $\#E(\Q)_{\mathrm{tors}} \le 16$, so $\#E(\Q)_{\mathrm{tors}}^2 \le 256$. Combining~\eqref{eq:exact-bsd} with Theorem~\ref{thm:pillar-B} ($L^{(r)}(E,1)/r! \le \exp(B_r(N_E))$) and Theorem~\ref{thm:period} ($256/\Omega_E < \eta_E H_E^{1/12}$) yields
+\[
+  \#\Sha(E/\Q)\cdot \Reg_E
+  = \frac{\#E(\Q)_{\mathrm{tors}}^2}{\Omega_E\, c_{\mathrm{Tam}}(E)}\cdot \frac{L^{(r)}(E, 1)}{r!}
+  < \frac{\eta_E}{c_{\mathrm{Tam}}(E)}\, H_E^{1/12} \exp\!\big(B_r(N_E)\big).
+\]
+When $r = 0$, $\Reg_E = 1$; when $r = 1$, $\#\Sha(E/\Q) \ge 1$ gives the standalone bound on $\Reg_E$ as well.
+
+\medskip\noindent\emph{Part~\textup{(b)} (Tier~2).} For $r = 1$, let $P_0$ generate $E(\Q)/E(\Q)_{\mathrm{tors}}$. Refining the exponential Szpiro-ratio lower bound of Hindry and Silverman~\cite{HS88}, Petsche~\cite[Theorem~2, eqs.~(4)--(5)]{Pet06} proved for $k = \Q$ ($d = 1$) that the Silverman-normalized canonical height~\cite[Chapter~VI, \S 1]{Sil94} satisfies
+\[
+  \widehat{h}_{\mathrm{Silv}}(P_0) \ge \frac{\log |\Delta_E|}{10^{15}\,\sigma_E^6 \log^2(104613\,\sigma_E^2)}.
+\]
+Since the regulator normalization in~\cite[Section~1.1]{LowBSD} is $\Reg_E = H(P_0) = 2\widehat{h}_{\mathrm{Silv}}(P_0)$, we obtain
+\[
+  \Reg_E \ge \frac{2\log |\Delta_E|}{10^{15}\,\sigma_E^6 \log^2(104613\,\sigma_E^2)}
+  = \frac{\log |\Delta_E|}{5 \times 10^{14}\,\sigma_E^6 \log^2(104613\,\sigma_E^2)}.
+\]
+Dividing the rank-$1$ bound in part~(a) by this lower bound yields part~(b).
+
+\medskip\noindent\emph{Part~\textup{(c)} (Tier~3).} Assume additionally~\cite{OAI-abc}. Fix $\delta \in (0, 1/5)$ to be chosen in terms of $\varepsilon$. If $c_4 = 0$, then $H_E = c_6^2 = 1728|\Delta_E|$ and minimality (as in Lemma~\ref{lem:local-val}) forces $v_2(c_6) \le 10$, $v_3(c_6) \le 8$, and $v_p(c_6) \le 5$ with $v_p(N_E) = 2$ for every $p \ge 5$ dividing $c_6$, whence $H_E \le 2^{20} 3^{16} N_E^5$. Similarly, if $c_6 = 0$, then $H_E = |c_4|^3 \le 2^{21} 3^{12} N_E^{9/2}$. If $c_4 c_6 \ne 0$, applying~\cite{OAI-abc} to the coprime triple $A - B = C$ of Lemma~\ref{lem:local-val} gives a constant $K_\delta > 0$ such that
+\[
+  H_E = g\max(|A|, |B|)
+  \le g\, K_\delta \rad(ABC)^{1+\delta}
+  \le K_\delta \bigl(g\rad(ABC)\bigr)^{1+\delta}
+  \le K_\delta \bigl(1296\, N_E\, H_E^{5/6}\bigr)^{1+\delta}.
+\]
+Isolating $H_E$ yields $H_E \le (K_\delta 1296^{1+\delta})^{6/(1-5\delta)} N_E^{6(1+\delta)/(1-5\delta)}$. Choosing $\delta$ small enough that $\frac{6(1+\delta)}{1-5\delta} \le 6 + 6\varepsilon$, we conclude that $H_E \ll_\varepsilon N_E^{6 + 6\varepsilon}$ for every $E/\Q$, whence $H_E^{1/12} \ll_\varepsilon N_E^{1/2 + \varepsilon/2}$ and $|\Delta_E| \le \frac{2 H_E}{1728} \ll_\varepsilon N_E^{6 + 6\varepsilon}$. In particular, the Szpiro ratio $\sigma_E = \frac{\log|\Delta_E|}{\log N_E}$ is uniformly bounded for all $E/\Q$ (indeed $\sigma_E \le 6 + 7\varepsilon$ for $N_E \gg_\varepsilon 1$), so Petsche's bound gives $\Reg_E \gg \log |\Delta_E| \ge \log N_E \ge \log 11$ in rank $1$. Finally, by Theorem~\ref{thm:pillar-B}, $\exp(B_r(N_E)) = \exp\bigl(O(\frac{\log N_E}{\log\log N_E})\bigr) \ll_\varepsilon N_E^{\varepsilon/2}$. Substituting these estimates into parts~(a) and~(b) proves $\#\Sha(E/\Q) \ll_\varepsilon N_E^{1/2+\varepsilon}$ in ranks $0$ and $1$, and $\Reg_E \ll_\varepsilon N_E^{1/2+\varepsilon}$ in rank $1$. \qed
+
+
+\section{Computational Certification and Lean~4 Formalization}\label{sec:verification}
+
+\subsection{Pure standard-library $55$-digit Python verification}
+The ancillary script \texttt{paper/anc/verify\_paper9\_bounds.py} uses only the Python standard library (\texttt{decimal} at $70$-digit internal working precision, with zero external dependencies) to independently certify every constant and table in \texttt{paper/anc/cutoffs\_paper9.json} to $55$ decimal digits:
+\begin{itemize}[leftmargin=1.5em]
+  \item Transcendental constants $\pi$ (Machin's formula), $\gamma_{\mathrm{Euler}}$ (Brent--McMillan), $\log 2$, and $16$- and $32$-point Gauss--Legendre nodes/weights computed from scratch to $70$ digits.
+  \item Pillar~A: rigorous Stieltjes tail bound for $\mathcal{S}_3$, Fej\'er rank benchmarks, $70$-digit verification of all $29$ rational $8$-term cosine kernels ($r = 0, \dots, 28$, quadrature agreement $< 2\times 10^{-50}$), and direct Weil explicit formula checks on \texttt{11a1}, \texttt{37a1}, \texttt{389a1}, and \texttt{5077a1}.
+  \item Pillar~B: $C_0$ verified to $< 10^{-59}$, Stieltjes tail bound for $\mathcal{K}_3$, geometric-panel $32$-point Gauss--Legendre quadrature for $H(a)$, $C_\Gamma(\Delta)$, and $J(\Delta)$ with explicit panel-doubling checks $< 10^{-50}$, $C_\Gamma(\Delta) < 0$, $49$-point grid check of Lemma~\ref{lem:kernel-2xG}, direct curve checks on \texttt{11a1} and \texttt{37a1}, and Table~\ref{tab:pillar-B}.
+  \item Pillar~C: $70$-digit AGM cross-checked against direct Gauss--Legendre elliptic integration to $< 10^{-25}$ on \texttt{11a1}, \texttt{37a1}, \texttt{389a1}, \texttt{5077a1}, verification of Petsche's constant $2^{13}\cdot 3 \cdot 134861^2 < 10^{15}$, and exhaustive checks of Lemma~\ref{lem:local-val}.
+\end{itemize}
+Running \texttt{python3 paper/anc/verify\_paper9\_bounds.py} completes in under two minutes and exits~$0$.
+
+\subsection{Lean~4 formalization}
+The companion file \texttt{lean/ExplicitMordellWeilGoldfeldSzpiro.lean} formalizes $41$ theorems and lemmas (with $4$ definitions) against Lean~4 and Mathlib~(\texttt{v4.33.1}) with zero \texttt{sorry}, zero warnings, zero \texttt{native\_decide}, and only the standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}):
+\begin{itemize}[leftmargin=1.5em]
+  \item \emph{Section~1 (Pillar~A, $16$ theorems):} Fej\'er kernel properties, cosine-convolution positivity $\widehat{F}(t) = |\widehat{g}(t)|^2 / F_0 \ge 0$, prime-square bounds, the cancellation $\pi^2/(3T) - 16 c_\theta/T < 0$, conditional Weil rank/conductor assembly, universal Fej\'er assembly, and integer-ceiling conductor deduction.
+  \item \emph{Section~2 (Pillar~B, $8$ theorems):} pointwise minorant bounds, the one-line $\sinh(2aw)/\cosh^2 w < 2e^{-2(1-a)w}$ inequality, the algebraic step $(1-a)H(a) \le (2\log 2)a$, the two-sided $\min(1, (2\log 2)(1-x/\Delta))$ bound, the integrand inequality $(2+t)t^{1-a} - t^a \le 2$, negativity $C_\Gamma(\Delta) < 0$ for $\Delta \ge 1$, boundary cancellation, and conditional Pillar~B assembly.
+  \item \emph{Section~3 (Pillar~C period bound, $9$ theorems):} complete formal proof of the six-line pure-algebraic AGM period lower bound for both $\Delta_E > 0$ ($\Omega_E > 4\pi H_E^{-1/12}$) and $\Delta_E < 0$ ($\Omega_E > 2\pi H_E^{-1/12}$), plus the reciprocal bound $256/\Omega_E < \eta_E H_E^{1/12}$.
+  \item \emph{Section~4 (Pillar~C valuations and Tiers~1--3, $8$ theorems):} exact local minimality valuation bounds at $p \ge 5$, $p = 2$, and $p = 3$ via \texttt{omega}, algebraic exponent reduction from~\cite{OAI-abc} to $H_E \ll_\varepsilon N_E^{6+\varepsilon}$, and conditional assemblies for Tiers~1, 2 (with Petsche's exact $d = 1$ constants and $\Reg_E = 2\widehat{h}_{\mathrm{Silv}}(P_0)$), and~3.
+\end{itemize}
+
+\begin{thebibliography}{99}
+
+\bibitem{BSD65}
+B.~J. Birch and H.~P.~F. Swinnerton-Dyer,
+\emph{Notes on elliptic curves. II},
+J. Reine Angew. Math. \textbf{218} (1965), 79--108.
+
+\bibitem{Bob13}
+J.~W. Bober,
+\emph{Conditionally bounding analytic ranks of elliptic curves},
+in \emph{ANTS X---Proceedings of the Tenth Algorithmic Number Theory Symposium},
+Open Book Series, Vol.~1, Mathematical Sciences Publishers, 2013, pp.~135--144.
+
+\bibitem{BCDT01}
+C.~Breuil, B.~Conrad, F.~Diamond, and R.~Taylor,
+\emph{On the modularity of elliptic curves over $\mathbb{Q}$: wild $3$-adic exercises},
+J. Amer. Math. Soc. \textbf{14} (2001), no.~4, 843--939.
+
+\bibitem{Bru92}
+A.~Brumer,
+\emph{The average rank of elliptic curves. I},
+Invent. Math. \textbf{109} (1992), no.~3, 445--472.
+
+\bibitem{CS11}
+V.~Chandee and K.~Soundararajan,
+\emph{Bounding $|\zeta(\frac{1}{2}+it)|$ on the Riemann hypothesis},
+Bull. Lond. Math. Soc. \textbf{43} (2011), no.~2, 243--250.
+
+\bibitem{Elk06}
+N.~D. Elkies,
+\emph{$\mathbb{Z}^{28}$ in $E(\mathbb{Q})$, etc.},
+NMBRTHRY mailing list, May 2006.
+
+\bibitem{GS95}
+D.~Goldfeld and L.~Szpiro,
+\emph{Bounds for the order of the Tate--Shafarevich group},
+Compositio Math. \textbf{97} (1995), no.~1--2, 71--87.
+
+\bibitem{GZ86}
+B.~H. Gross and D.~B. Zagier,
+\emph{Heegner points and derivatives of $L$-series},
+Invent. Math. \textbf{84} (1986), no.~2, 225--320.
+
+\bibitem{Has36}
+H.~Hasse,
+\emph{Zur Theorie der abstrakten elliptischen Funktionenk{\"o}rper III. Die Struktur des Meromorphismenrings. Die Riemannsche Vermutung},
+J. Reine Angew. Math. \textbf{175} (1936), 193--208.
+
+\bibitem{HS88}
+M.~Hindry and J.~H. Silverman,
+\emph{The canonical height and integral points on elliptic curves},
+Invent. Math. \textbf{93} (1988), no.~2, 419--450.
+
+\bibitem{Kol90}
+V.~A. Kolyvagin,
+\emph{Euler systems},
+in \emph{The Grothendieck Festschrift}, Vol.~II, Progr. Math., Vol.~87,
+Birkh{\"a}user, Boston, MA, 1990, pp.~435--483.
+
+\bibitem{Maz77}
+B.~Mazur,
+\emph{Modular curves and the Eisenstein ideal},
+Publ. Math. Inst. Hautes {\'E}tudes Sci. \textbf{47} (1977), 33--186.
+
+\bibitem{Mes86}
+J.-F. Mestre,
+\emph{Formules explicites et minorations de conducteurs de vari{\'e}t{\'e}s alg{\'e}briques},
+Compositio Math. \textbf{58} (1986), no.~2, 209--232.
+
+\bibitem{LowBSD}
+OpenAI,
+\emph{Exact Birch--Swinnerton-Dyer Formula from Low Selmer Corank},
+OpenAI Math Release preprint \texttt{OAI:Exact-Birch-Swinnerton-Dyer-Formula-from-Low-Selmer-Corank-October-7-2026}, October~7, 2026.
+
+\bibitem{OAI-abc}
+OpenAI,
+\emph{The $abc$ conjecture},
+OpenAI Math Release preprint \texttt{OAI:The-abc-conjecture-December-11-2026}, December~11, 2026.
+
+\bibitem{BSD26}
+OpenAI,
+\emph{On the Birch and Swinnerton-Dyer Conjecture for elliptic curves over $\mathbb{Q}$},
+OpenAI Math Release preprint \texttt{OAI:On-the-Birch-and-Swinnerton-Dyer-Conjecture-for-elliptic-curves-over-Q-December-19-2026}, December~19, 2026.
+
+\bibitem{RH26}
+OpenAI,
+\emph{The Riemann hypothesis for elliptic curves over $\mathbb{Q}$ and their symmetric powers},
+OpenAI Math Release preprint \texttt{OAI:The-Riemann-hypothesis-for-elliptic-curves-over-Q-and-their-symmetric-powers-December-19-2026}, December~19, 2026.
+
+\bibitem{Sha26}
+OpenAI,
+\emph{Finiteness of Tate--Shafarevich groups of abelian varieties over number fields},
+OpenAI Math Release preprint \texttt{OAI:Finiteness-of-Tate-Shafarevich-groups-of-abelian-varieties-over-number-fields-December-19-2026}, December~19, 2026.
+
+\bibitem{Pet06}
+C.~Petsche,
+\emph{Small rational points on elliptic curves over number fields},
+New York J. Math. \textbf{12} (2006), 257--268.
+
+\bibitem{RS62}
+J.~B. Rosser and L.~Schoenfeld,
+\emph{Approximate formulas for some functions of prime numbers},
+Illinois J. Math. \textbf{6} (1962), 64--94.
+
+\bibitem{Sil94}
+J.~H. Silverman,
+\emph{Advanced Topics in the Arithmetic of Elliptic Curves},
+Graduate Texts in Mathematics, Vol.~151, Springer-Verlag, New York, 1994.
+
+\bibitem{Sil09}
+J.~H. Silverman,
+\emph{The Arithmetic of Elliptic Curves}, 2nd ed.,
+Graduate Texts in Mathematics, Vol.~106, Springer, Dordrecht, 2009.
+
+\bibitem{Szp90}
+L.~Szpiro,
+\emph{Discriminant et conducteur des courbes elliptiques},
+Ast{\'e}risque \textbf{183} (1990), 7--18.
+
+\bibitem{Wil95}
+A.~Wiles,
+\emph{Modular elliptic curves and Fermat's last theorem},
+Ann. of Math. (2) \textbf{141} (1995), no.~3, 443--551.
+
+\end{thebibliography}
+
+\end{document}
